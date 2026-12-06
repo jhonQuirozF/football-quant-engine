@@ -1,0 +1,24 @@
+# Secrets & environment
+.env
+*.env
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Runtime & heavy local data (persisted in Railway Volume /app/data)
+data/raw/
+data/processed/
+data/*.db
+data/*.json
+test.csv
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
