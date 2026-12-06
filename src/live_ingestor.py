@@ -673,8 +673,23 @@ class LiveSportsIngestor:
                             elif lbl == "under 10.5":
                                 _rec("odds_corners_under105", v.get("odd"))
 
-            if not collected:
+                    elif b_id in (80, 114) or ("card" in b_name and ("over" in b_name or "total" in b_name)):
+                        for v in vals:
+                            lbl = str(v.get("value", "")).lower().strip()
+                            if lbl == "over 3.5":
+                                _rec("odds_over35_cards", v.get("odd"))
+                            elif lbl == "under 3.5":
+                                _rec("odds_under35_cards", v.get("odd"))
+                            elif lbl == "over 4.5":
+                                _rec("odds_over45_cards", v.get("odd"))
+                            elif lbl == "under 4.5":
+                                _rec("odds_under45_cards", v.get("odd"))
+                            elif lbl == "over 5.5":
+                                _rec("odds_over55_cards", v.get("odd"))
+                            elif lbl == "under 5.5":
+                                _rec("odds_under55_cards", v.get("odd"))
 
+            if not collected:
                 return {}, "BENCHMARK_ODDS"
 
             averaged = {k: round(float(np.mean(vs)), 2) for k, vs in collected.items() if vs}

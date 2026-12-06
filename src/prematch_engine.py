@@ -312,14 +312,12 @@ class PreMatchBetPlayEngine:
             "OUTCOME",
         )
 
-        # 3. Total de Goles (Más/Menos 2.5 y Más 1.5)
-        odds_o25 = real_odds.get("odds_over25") or f.get("odds_over25")
-        odds_u25 = real_odds.get("odds_under25") or f.get("odds_under25")
+        # 3. Total de Goles (Más/Menos 2.5 y Más 1.5) — SOLO con cuotas reales de mercado
         _add_cand(
             "Total de Goles",
             "Más de 2.5 Goles",
             f"Fútbol > {league} > {match_name} > Total de Goles",
-            odds_o25,
+            real_odds.get("odds_over25"),
             p_over25,
             f"Goles esperados: {exp_total_g:.2f} ({home} {lh:.2f} - {away} {la:.2f}). {stats_note}.",
             "GOALS",
@@ -333,7 +331,7 @@ class PreMatchBetPlayEngine:
             "Total de Goles",
             "Menos de 2.5 Goles",
             f"Fútbol > {league} > {match_name} > Total de Goles",
-            odds_u25,
+            real_odds.get("odds_under25"),
             p_under25,
             under_rat,
             "GOALS",
@@ -349,7 +347,7 @@ class PreMatchBetPlayEngine:
             "GOALS",
         )
 
-        # 4. Ambos Equipos Marcan (BTTS) — solo con cuotas reales
+        # 4. Ambos Equipos Marcan (BTTS) — SOLO con cuotas reales
         _add_cand(
             "Ambos Equipos Marcan",
             "Ambos Marcan: SÍ",
@@ -369,7 +367,7 @@ class PreMatchBetPlayEngine:
             "BTTS",
         )
 
-        # 5. Total de Tiros de Esquina (Córners 8.5 / 9.5 / 10.5)
+        # 5. Total de Tiros de Esquina (Córners 8.5 / 9.5 / 10.5) — SOLO con cuotas reales
         league_corners_base = float(f.get("exp_corners", 9.60))
         league_goals_base = float(f.get("exp_goals", 2.50))
         # Ajuste de córners por volumen ofensivo relativo y asimetría de ataque
@@ -403,13 +401,11 @@ class PreMatchBetPlayEngine:
             f"Proyección baja de {exp_corners:.1f} tiros de esquina totales.",
             "CORNERS",
         )
-        odds_o95_c = real_odds.get("odds_corners_over95") or f.get("odds_over95_corners")
-        odds_u95_c = real_odds.get("odds_corners_under95") or f.get("odds_under95_corners")
         _add_cand(
             "Tiros de Esquina",
             "Más de 9.5 Tiros de Esquina",
             corners_path,
-            odds_o95_c,
+            real_odds.get("odds_corners_over95"),
             p_corners_o95,
             f"Córners esperados: {exp_corners:.1f}. Alto volumen ofensivo y ataques por bandas.",
             "CORNERS",
@@ -418,7 +414,7 @@ class PreMatchBetPlayEngine:
             "Tiros de Esquina",
             "Menos de 9.5 Tiros de Esquina",
             corners_path,
-            odds_u95_c,
+            real_odds.get("odds_corners_under95"),
             p_corners_u95,
             f"Córners esperados: {exp_corners:.1f}. Ritmo moderado y menor volumen por bandas.",
             "CORNERS",
@@ -442,14 +438,36 @@ class PreMatchBetPlayEngine:
             "CORNERS",
         )
 
-        # 6. Total de Tarjetas (4.5) — si hay cuotas reales o perfil de tarjetas de liga
-        odds_o45_k = real_odds.get("odds_over45_cards") or f.get("odds_over45_cards")
-        odds_u45_k = real_odds.get("odds_under45_cards") or f.get("odds_under45_cards")
+        # 6. Total de Tarjetas (3.5 / 4.5 / 5.5) — SOLO con cuotas reales de mercado
+        p_over35_k = float(stats.poisson.sf(3, exp_cards))
+        p_under35_k = 1.0 - p_over35_k
+        p_over55_k = float(stats.poisson.sf(5, exp_cards))
+        p_under55_k = 1.0 - p_over55_k
+
+        cards_path = f"Fútbol > {league} > {match_name} > Tarjetas"
+        _add_cand(
+            "Total de Tarjetas",
+            "Más de 3.5 Tarjetas",
+            cards_path,
+            real_odds.get("odds_over35_cards"),
+            p_over35_k,
+            f"Tarjetas esperadas: {exp_cards:.2f}. Línea 3.5 favorable en {league}.",
+            "CARDS",
+        )
+        _add_cand(
+            "Total de Tarjetas",
+            "Menos de 3.5 Tarjetas",
+            cards_path,
+            real_odds.get("odds_under35_cards"),
+            p_under35_k,
+            f"Tarjetas esperadas: {exp_cards:.2f}. Partido limpio proyectado en {league}.",
+            "CARDS",
+        )
         _add_cand(
             "Total de Tarjetas",
             "Más de 4.5 Tarjetas",
-            f"Fútbol > {league} > {match_name} > Tarjetas",
-            odds_o45_k,
+            cards_path,
+            real_odds.get("odds_over45_cards"),
             p_over45_k,
             f"Tarjetas esperadas: {exp_cards:.2f}. Alta intensidad disciplinaria en {league}.",
             "CARDS",
@@ -457,17 +475,38 @@ class PreMatchBetPlayEngine:
         _add_cand(
             "Total de Tarjetas",
             "Menos de 4.5 Tarjetas",
-            f"Fútbol > {league} > {match_name} > Tarjetas",
-            odds_u45_k,
+            cards_path,
+            real_odds.get("odds_under45_cards"),
             p_under45_k,
             f"Tarjetas esperadas: {exp_cards:.2f}. Tendencia limpia en {league}.",
             "CARDS",
         )
+        _add_cand(
+            "Total de Tarjetas",
+            "Más de 5.5 Tarjetas",
+            cards_path,
+            real_odds.get("odds_over55_cards"),
+            p_over55_k,
+            f"Tarjetas esperadas: {exp_cards:.2f}. Duelo de alta fricción en {league}.",
+            "CARDS",
+        )
+        _add_cand(
+            "Total de Tarjetas",
+            "Menos de 5.5 Tarjetas",
+            cards_path,
+            real_odds.get("odds_under55_cards"),
+            p_under55_k,
+            f"Tarjetas esperadas: {exp_cards:.2f}. Línea alta de 5.5 tarjetas.",
+            "CARDS",
+        )
 
-        # Evaluate EV + Traffic Light across all candidates
+        # Evaluate EV + Traffic Light across all candidates applying BetPlay/Kambi -3% margin adjustment
+        betplay_odds_factor = 0.97
         validated: List[Tuple[float, str, PreMatchOpportunity]] = []
         for c in candidates:
-            odds = c["odds"]
+            raw_odds = c["odds"]
+            # Ajuste realista BetPlay/Kambi (-3%) sobre cuota internacional de referencia
+            odds = round(max(1.05, raw_odds * betplay_odds_factor), 2)
             prob = c["prob"]
             ev = calculate_expected_value(prob, odds)
 
